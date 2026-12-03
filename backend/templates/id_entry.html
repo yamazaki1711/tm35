@@ -209,19 +209,40 @@
   // Список разделов может доходить до ~150+ строк на нескольких вкладках
   // сразу (например, у Болтика В.Н. — 5 своих вкладок + 3 без-ответственного) —
   // плоский select неюзабелен, группируем по вкладке.
+  // Координатор, ТЗ от 22.10.2026: внутри вкладки ОПН три типа объектов —
+  // сами опоры (ОПн*), подвижные опоры (ОПв*) и участки трубопровода (Н*) —
+  // в выпадающем списке они показываются подгруппами «ОПН»/«ОПВ»/«Н».
+  // Только отображение: все строки остаются на вкладке ОПН, сохранение
+  // и учёт не затронуты.
+  var OPN_ROW_SUBGROUPS = [
+    { re: /^ОПн/, label: 'ОПН' },
+    { re: /^ОПв/, label: 'ОПВ' },
+    { re: /^Н/, label: 'Н' }
+  ];
+
   function fillRowSelectGrouped(sel, tabs, placeholder) {
     sel.innerHTML = '<option value="">' + placeholder + '</option>';
     var any = false;
     tabs.forEach(function (tab) {
       if (!tab.rows.length) return;
       any = true;
-      var grp = document.createElement('optgroup');
-      grp.label = tab.tab_label;
-      tab.rows.forEach(function (r) {
-        var opt = document.createElement('option');
-        opt.value = r.id;
-        opt.textContent = rowLabel(r);
-        grp.appendChild(opt);
+      var groups = [{ label: tab.tab_label, rows: tab.rows }];
+      if (tab.tab_code === 'opn') {
+        var subs = OPN_ROW_SUBGROUPS.map(function (sg) {
+          return { label: sg.label, rows: tab.rows.filter(function (r) { return sg.re.test(r.section_label); }) };
+        }).filter(function (g) { return g.rows.length; });
+        if (subs.length > 1) groups = subs;
+      }
+      groups.forEach(function (g) {
+        var grp = document.createElement('optgroup');
+        grp.label = g.label;
+        g.rows.forEach(function (r) {
+          var opt = document.createElement('option');
+          opt.value = r.id;
+          opt.textContent = rowLabel(r);
+          grp.appendChild(opt);
+        });
+        sel.appendChild(grp);
       });
       sel.appendChild(grp);
     });
