@@ -227,9 +227,14 @@
       if (!tab.rows.length) return;
       any = true;
       var groups = [{ label: tab.tab_label, rows: tab.rows }];
-      if (tab.tab_code === 'opn') {
+      // Подгруппы действуют на обеих вкладках опор — «ОПН» и «ОПН (рсм)»
+      // (на второй внизу те же 5 ОПв, координатор 22.10.2026).
+      // Подпись подгруппы — «<вкладка>: <подгруппа>», чтобы одноимённые
+      // подгруппы разных вкладок опор («ОПВ» на ОПН и на ОПН (рсм)) были
+      // различимы в общем списке.
+      if (tab.tab_code === 'opn' || tab.tab_code === 'opn_rsm') {
         var subs = OPN_ROW_SUBGROUPS.map(function (sg) {
-          return { label: sg.label, rows: tab.rows.filter(function (r) { return sg.re.test(r.section_label); }) };
+          return { label: tab.tab_label + ': ' + sg.label, rows: tab.rows.filter(function (r) { return sg.re.test(r.section_label); }) };
         }).filter(function (g) { return g.rows.length; });
         if (subs.length > 1) groups = subs;
       }
