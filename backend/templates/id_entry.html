@@ -217,8 +217,20 @@
   var OPN_ROW_SUBGROUPS = [
     { re: /^ОПн/, label: 'ОПН' },
     { re: /^ОПв/, label: 'ОПВ' },
-    { re: /^Н/, label: 'Н' }
+    { re: /^Н/, label: 'Н', natural: true }
   ];
+
+  // Естественная сортировка меток вида «Н7», «Н20.1» — по номерам, а не по
+  // строке (иначе «Н10» < «Н2»). Только для подгрупп с natural: true —
+  // порядок остальных подгрупп остаётся порядком вкладки (source_row).
+  function naturalLabelCompare(a, b) {
+    var ma = /^Н(\d+)(?:\.(\d+))?/.exec(a.section_label) || [];
+    var mb = /^Н(\d+)(?:\.(\d+))?/.exec(b.section_label) || [];
+    var na = parseInt(ma[1], 10), nb = parseInt(mb[1], 10);
+    if (na !== nb) return na - nb;
+    var sa = parseInt(ma[2], 10) || 0, sb = parseInt(mb[2], 10) || 0;
+    return sa - sb;
+  }
 
   function fillRowSelectGrouped(sel, tabs, placeholder) {
     sel.innerHTML = '<option value="">' + placeholder + '</option>';
@@ -234,7 +246,9 @@
       // различимы в общем списке.
       if (tab.tab_code === 'opn' || tab.tab_code === 'opn_rsm') {
         var subs = OPN_ROW_SUBGROUPS.map(function (sg) {
-          return { label: tab.tab_label + ': ' + sg.label, rows: tab.rows.filter(function (r) { return sg.re.test(r.section_label); }) };
+          var rows = tab.rows.filter(function (r) { return sg.re.test(r.section_label); });
+          if (sg.natural) rows = rows.slice().sort(naturalLabelCompare);
+          return { label: tab.tab_label + ': ' + sg.label, rows: rows };
         }).filter(function (g) { return g.rows.length; });
         if (subs.length > 1) groups = subs;
       }
